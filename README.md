@@ -10,59 +10,82 @@ Dokumentasi resmi untuk proyek backend **Penjualan dan Penyimpanan Data Batik De
 3. [Teknologi & Dependensi](#-teknologi--dependensi)
 4. [Konfigurasi Variabel Lingkungan (.env)](#-konfigurasi-variabel-lingkungan-env)
 5. [Skema Database & Migrasi](#-skema-database--migrasi)
-6. [Panduan Instalasi & Menjalankan Proyek](#-panduan-instalasi--menjalankan-proyek)
-7. [Status Pengembangan & Catatan Teknis](#-status-pengembangan--catatan-teknis)
-8. [Rencana Pengembangan Selanjutnya (Roadmap)](#-rencana-pengembangan-selanjutnya-roadmap)
+6. [Referensi API Endpoint](#-referensi-api-endpoint)
+7. [Panduan Instalasi & Menjalankan Proyek](#-panduan-instalasi--menjalankan-proyek)
+8. [Alur Data & Arsitektur](#-alur-data--arsitektur)
 
 ---
 
 ## 🌟 Gambaran Umum Proyek
 
-Aplikasi backend ini dirancang untuk mengelola inventaris, data pesanan, dan pencatatan transaksi penjualan Batik Deden. Dibangun dengan prinsip modular (*Separation of Concerns* / Arsitektur Berlapis) agar mudah dipelihara (*maintainable*), mudah diuji, dan aman.
+Aplikasi backend ini dirancang untuk mengelola data pesanan dan pencatatan transaksi penjualan **Batik Deden**. Dibangun dengan prinsip modular (*Separation of Concerns* / Arsitektur Berlapis) agar mudah dipelihara (*maintainable*), mudah diuji, dan aman.
 
-Alur data pada sistem ini dirancang sebagai berikut:
-```text
-Client (HTTP/Postman) ──> Router (Express) ──> Controller (Validasi Joi) ──> Data/Model Layer ──> PostgreSQL Pool
-```
+Fitur utama yang sudah diimplementasikan:
+- ✅ **Autentikasi admin** via JWT (login/logout) dengan token HttpOnly Cookie
+- ✅ **Tambah pesanan** tunggal dengan validasi ketat via Joi
+- ✅ **Ubah pesanan** berdasarkan ID
+- ✅ **Impor massal pesanan** dari file Excel (`.xlsx`, `.xls`) atau CSV
+- ✅ **Guard route** berbasis JWT — semua endpoint pesanan terproteksi
+- ✅ **Global error handler** untuk format respons yang konsisten
 
 ---
 
 ## 📂 Struktur Direktori & File
 
-Berikut adalah gambaran hierarki berkas di dalam folder backend:
-
 ```text
-backend/
-├── .env                                                # File variabel lingkungan lokal (kredensial DB & server)
-├── .gitignore                                          # Konfigurasi pengabaian Git (.env & node_modules)
-├── .prod.env                                           # Template variabel lingkungan untuk production
-├── package.json                                        # Konfigurasi metadata proyek, script, & dependensi
-├── package-lock.json                                   # Lockfile dependensi NPM
-├── README.md                                           # Dokumentasi utama proyek
-├── catatan pertama.md                                  # Log handover tahap 1: Setup inisialisasi & Express dasar
-├── catatan kedua.md                                    # Log handover tahap 2: Keputusan domain batik & db connection
-├── catatan ketiga.md                                   # Log handover tahap 3: Migrasi data batik & penyesuaian model
-├── setup backend.md                                    # Evaluasi kesesuaian proyek terhadap materi panduan backend
-├── migrations/                                         # Direktori script migrasi database (node-pg-migrate)
-│   └── 1795610731857_create-table-penyimpanan-data-batik.js # Migrasi tabel pesanan / penyimpanan batik
-└── src/                                                # Direktori kode sumber utama aplikasi
-    ├── server.js                                       # Entry point aplikasi Express & server listener
-    ├── db.js                                           # Konfigurasi koneksi PostgreSQL Pool
-    ├── router.js                                       # Definisi rute / endpoint API
-    ├── controller.js                                   # Logika bisnis penanganan request & response
-    └── penyimpanan_data_batik.js                       # Layer query data / model interaksi database
+backend-batik-deden/
+├── .env                                    # Variabel lingkungan lokal (tidak di-commit)
+├── .env.example                            # Template variabel lingkungan
+├── .gitignore
+├── package.json
+├── package-lock.json
+├── README.md
+├── migrations/
+│   ├── 1795610731857_create-table-data-penjualan-batik-deden.js  # Migrasi tabel pesanan
+│   └── 1796021601178_create-table-users.js                       # Migrasi tabel users (admin)
+├── prd/                                    # Dokumen PRD & catatan pengembangan
+└── src/
+    ├── server.js                           # Entry point: inisialisasi Express & middleware global
+    ├── validator.js                        # Skema validasi Joi untuk pesanan
+    ├── penyimpanan_data_batik.js           # Layer query SQL (INSERT, UPDATE, Bulk INSERT)
+    ├── config/
+    │   └── db.js                           # Konfigurasi PostgreSQL Connection Pool
+    ├── routes/
+    │   └── router.js                       # Definisi semua endpoint API
+    ├── controllers/
+    │   ├── pesananController.js            # Handler request/response pesanan
+    │   └── authController.js              # Handler request/response autentikasi
+    ├── services/
+    │   ├── pesananService.js               # Logika bisnis pesanan (parsing, validasi, orkestrasi)
+    │   └── authService.js                 # Logika bisnis auth (bcrypt, JWT signing)
+    ├── middlewares/
+    │   ├── verifikasiToken.js             # Guard JWT: membaca Cookie / Bearer token
+    │   ├── validasiLogin.js               # Validasi Joi untuk body request login
+    │   ├── validasiPesanan.js             # Validasi Joi untuk body request pesanan
+    │   └── validasiTipeFile.js            # Validasi ekstensi file unggahan (.xlsx/.xls/.csv)
+    └── validators/
+        └── authValidator.js               # Skema Joi untuk data login
 ```
 
 ### Rincian Fungsi Setiap Berkas:
 
 | Berkas / Direktori | Status | Deskripsi |
 | :--- | :---: | :--- |
-| `src/server.js` | Aktif | Menginisialisasi aplikasi Express, memuat konfigurasi dari `.env`, mendaftarkan middleware `express.json()`, dan menjalankan listener port. |
-| `src/db.js` | Draf | Mengelola *connection pool* ke database PostgreSQL menggunakan library `pg`. |
-| `src/router.js` | Siap Diisi | Mengelompokkan endpoint REST API (GET, POST, PUT, DELETE) menggunakan `express.Router()`. |
-| `src/controller.js` | Siap Diisi | Berisi fungsi penanganan request (handler), validasi payload masukan, serta pembuatan respons JSON. |
-| `src/penyimpanan_data_batik.js` | Siap Diisi | Menyediakan fungsi-fungsi query SQL mentah ke PostgreSQL (misal: tambah pesanan, ambil semua pesanan, dsb). |
-| `migrations/` | Aktif | Berisi berkas migrasi skema tabel menggunakan `node-pg-migrate` agar struktur tabel terkelola dan terdokumentasi rapi. |
+| `src/server.js` | ✅ Aktif | Menginisialisasi Express, memuat `dotenv`, mendaftarkan `express.json()`, `cookie-parser`, router `/api/v1`, dan global error handler. |
+| `src/config/db.js` | ✅ Aktif | Mengelola *connection pool* PostgreSQL (`pg`) dan melaporkan status koneksi ke konsol. |
+| `src/routes/router.js` | ✅ Aktif | Mendefinisikan semua endpoint REST API, menyambungkan middleware dan controller. |
+| `src/controllers/authController.js` | ✅ Aktif | Handler login (mengembalikan JWT di cookie & body) dan logout (menghapus cookie). |
+| `src/controllers/pesananController.js` | ✅ Aktif | Handler tambah pesanan tunggal, ubah pesanan, dan impor massal dari file. |
+| `src/services/authService.js` | ✅ Aktif | Memverifikasi kredensial via bcrypt dan membuat JWT dengan `jsonwebtoken`. |
+| `src/services/pesananService.js` | ✅ Aktif | Parsing Excel/CSV via `xlsx`, validasi per baris, dan orkestrasi bulk insert. |
+| `src/penyimpanan_data_batik.js` | ✅ Aktif | Menyediakan fungsi query SQL: `tambahPesanan`, `ubahPesanan`, `tambahPesananMassal`. |
+| `src/validator.js` | ✅ Aktif | Skema Joi `skemaPesanan` dengan aturan format tanggal, panjang teks, dan angka positif. |
+| `src/validators/authValidator.js` | ✅ Aktif | Skema Joi `skemaLogin` untuk validasi email dan password. |
+| `src/middlewares/verifikasiToken.js` | ✅ Aktif | Membaca JWT dari cookie `token` atau header `Authorization: Bearer`. |
+| `src/middlewares/validasiLogin.js` | ✅ Aktif | Memvalidasi body login, menyimpan hasil di `req.dataLogin`. |
+| `src/middlewares/validasiPesanan.js` | ✅ Aktif | Memvalidasi body pesanan, menyimpan hasil di `req.dataPesanan`. |
+| `src/middlewares/validasiTipeFile.js` | ✅ Aktif | Memeriksa ekstensi file unggahan; hanya `.xlsx`, `.xls`, `.csv` yang diizinkan. |
+| `migrations/` | ✅ Aktif | Berisi 2 migrasi: tabel `pesanan` dan tabel `users`. |
 
 ---
 
@@ -71,20 +94,29 @@ backend/
 Proyek ini menggunakan standar **ES Module** (`"type": "module"` pada `package.json`).
 
 ### Dependensi Utama (`dependencies`):
-- **[express](https://expressjs.com/) (`^5.3.0`)**: Framework web minimalis untuk Node.js.
-- **[pg](https://node-postgres.com/) (`^8.23.1`)**: Klien PostgreSQL resmi untuk Node.js yang mendukung Connection Pooling.
-- **[node-pg-migrate](https://salsita.github.io/node-pg-migrate/) (`^9.0.0`)**: Tool database migration untuk Node.js & PostgreSQL.
-- **[joi](https://joi.dev/) (`^18.3.2`)**: Validator skema data payload untuk memvalidasi input request.
-- **[dotenv](https://github.com/motdotla/dotenv) (`^18.0.10`)**: Memuat variabel lingkungan dari file `.env` ke `process.env`.
+| Package | Versi | Fungsi |
+| :--- | :--- | :--- |
+| [express](https://expressjs.com/) | `^5.3.0` | Framework web minimalis untuk Node.js |
+| [pg](https://node-postgres.com/) | `^8.23.1` | Klien PostgreSQL resmi dengan Connection Pooling |
+| [node-pg-migrate](https://salsita.github.io/node-pg-migrate/) | `^9.0.0` | Tool manajemen migrasi database |
+| [joi](https://joi.dev/) | `^18.3.2` | Validator skema data payload request |
+| [dotenv](https://github.com/motdotla/dotenv) | `^18.0.10` | Memuat variabel lingkungan dari `.env` |
+| [bcrypt](https://github.com/kelektiv/node.bcrypt.js) | `^6.0.0` | Hashing & verifikasi password admin |
+| [jsonwebtoken](https://github.com/auth0/node-jsonwebtoken) | `^9.0.3` | Pembuatan & verifikasi JWT |
+| [cookie-parser](https://github.com/expressjs/cookie-parser) | `^1.4.7` | Parsing cookie dari request HTTP |
+| [multer](https://github.com/expressjs/multer) | `^2.5.0` | Penanganan unggahan file multipart/form-data |
+| [xlsx](https://sheetjs.com/) | `^0.18.5` | Parsing file Excel (.xlsx, .xls) dan CSV |
 
 ### Dependensi Pengembangan (`devDependencies`):
-- **[nodemon](https://nodemon.io/) (`^3.1.14`)**: Utilitas pemantau perubahan file untuk merestart server secara otomatis saat masa pengembangan.
+| Package | Versi | Fungsi |
+| :--- | :--- | :--- |
+| [nodemon](https://nodemon.io/) | `^3.1.14` | Auto-restart server saat file berubah (mode dev) |
 
 ---
 
 ## ⚙️ Konfigurasi Variabel Lingkungan (.env)
 
-Buat file bernama `.env` di root folder proyek (file ini tidak boleh di-*commit* ke repositori publik):
+Buat file `.env` di root proyek (jangan di-*commit* ke repositori publik):
 
 ```env
 # Konfigurasi Server
@@ -97,16 +129,26 @@ PGPASSWORD=supersecretpassword
 PGHOST=localhost
 PGDATABASE=data_penjualan_batik_deden
 PGPORT=5432
+
+# Konfigurasi JWT
+JWT_SECRET=rahasia_sangat_panjang_dan_aman
+JWT_EXPIRES_IN=8h
+
+# Mode Lingkungan
+NODE_ENV=development
 ```
+
+> [!IMPORTANT]
+> `JWT_SECRET` harus berupa string acak yang panjang dan tidak mudah ditebak. Jangan gunakan nilai contoh di atas pada production.
 
 ---
 
 ## 🗄️ Skema Database & Migrasi
 
-Struktur tabel dikelola melalui berkas migrasi:
-`migrations/1795610731857_create-table-penyimpanan-data-batik.js`.
+Struktur tabel dikelola melalui dua berkas migrasi di folder `migrations/`.
 
-### Skema Tabel: `pesanan`
+### Tabel: `pesanan`
+> Migrasi: `1795610731857_create-table-data-penjualan-batik-deden.js`
 
 | Nama Kolom | Tipe Data | Keterangan |
 | :--- | :--- | :--- |
@@ -117,70 +159,183 @@ Struktur tabel dikelola melalui berkas migrasi:
 | `asal_pelanggan` | `VARCHAR(100)` | Asal daerah/kota pelanggan (NOT NULL) |
 | `created_at` | `TIMESTAMP` | Waktu pencatatan (DEFAULT: `CURRENT_TIMESTAMP`) |
 
-**Indeks:**
-- Indeks dibuat pada kolom `tanggal` untuk mengoptimalkan kecepatan pencarian dan pembuatan laporan berbasis periode waktu.
+**Indeks:** Kolom `tanggal` diindeks untuk mengoptimalkan pencarian berbasis periode waktu.
+
+### Tabel: `users`
+> Migrasi: `1796021601178_create-table-users.js`
+
+| Nama Kolom | Tipe Data | Keterangan |
+| :--- | :--- | :--- |
+| `id` | `SERIAL` | Primary Key, auto-increment |
+| `email` | `VARCHAR(100)` | Email login admin (NOT NULL, UNIQUE) |
+| `password_hash` | `VARCHAR(255)` | Hash password bcrypt (NOT NULL) |
+| `created_at` | `TIMESTAMP` | Waktu pembuatan akun (DEFAULT: `CURRENT_TIMESTAMP`) |
+
+> [!NOTE]
+> Tabel `users` tidak memiliki endpoint registrasi publik. Akun admin harus dibuat langsung via SQL atau skrip seed terpisah.
+
+---
+
+## 📡 Referensi API Endpoint
+
+Base URL: `http://localhost:3000/api/v1`
+
+### 🔐 Autentikasi
+
+| Method | Endpoint | Auth | Deskripsi |
+| :---: | :--- | :---: | :--- |
+| `POST` | `/auth/login` | ❌ | Login admin, mengembalikan JWT di cookie & body |
+| `POST` | `/auth/logout` | ❌ | Logout admin, menghapus cookie token |
+
+#### `POST /auth/login`
+**Request Body:**
+```json
+{
+  "email": "admin@batikdeden.com",
+  "password": "passwordanda"
+}
+```
+**Response sukses (`200`):**
+```json
+{
+  "status": "berhasil",
+  "pesan": "Login berhasil.",
+  "token": "<JWT_TOKEN>"
+}
+```
+
+---
+
+### 📦 Pesanan
+
+Semua endpoint pesanan memerlukan autentikasi. Kirim token lewat:
+- Cookie `token` (otomatis setelah login via browser), atau
+- Header `Authorization: Bearer <TOKEN>`
+
+| Method | Endpoint | Auth | Deskripsi |
+| :---: | :--- | :---: | :--- |
+| `POST` | `/pesanan` | ✅ | Tambah satu pesanan baru |
+| `PUT` | `/pesanan/:id` | ✅ | Ubah pesanan berdasarkan ID |
+| `POST` | `/pesanan/impor` | ✅ | Impor massal dari file Excel/CSV |
+
+#### `POST /pesanan` & `PUT /pesanan/:id`
+**Request Body:**
+```json
+{
+  "tanggal": "2024-08-17",
+  "motif": "Parang Rusak",
+  "jumlah": 10,
+  "asal_pelanggan": "Yogyakarta"
+}
+```
+
+| Field | Tipe | Aturan Validasi |
+| :--- | :--- | :--- |
+| `tanggal` | `string` | Format `YYYY-MM-DD`, tidak boleh tanggal masa depan, wajib diisi |
+| `motif` | `string` | Min 2, maks 100 karakter, wajib diisi |
+| `jumlah` | `integer` | Min 1 (tidak boleh 0 atau negatif), wajib diisi |
+| `asal_pelanggan` | `string` | Min 2, maks 100 karakter, wajib diisi |
+
+**Response tambah berhasil (`201`):**
+```json
+{
+  "status": "berhasil",
+  "pesan": "Pesanan berhasil ditambahkan.",
+  "data": { "id": 1, "tanggal": "2024-08-17", "motif": "Parang Rusak", "jumlah": 10, "asal_pelanggan": "Yogyakarta", "created_at": "..." }
+}
+```
+
+#### `POST /pesanan/impor`
+**Request:** `multipart/form-data` dengan field `file` berisi file `.xlsx`, `.xls`, atau `.csv`.
+
+Header kolom spreadsheet yang dibutuhkan: `tanggal`, `motif`, `jumlah`, `asal_pelanggan`.
+
+**Response (`207 Multi-Status`):**
+```json
+{
+  "status": "selesai",
+  "ringkasan": {
+    "total_diproses": 50,
+    "berhasil_disimpan": 48,
+    "gagal": 2
+  },
+  "detail_gagal": [
+    {
+      "baris": 5,
+      "kesalahan": [{ "kolom": "jumlah", "pesan": "\"jumlah\" harus berupa angka." }]
+    }
+  ]
+}
+```
 
 ---
 
 ## 🚀 Panduan Instalasi & Menjalankan Proyek
 
 ### 1. Prasyarat Sistem
-- **Node.js**: Versi 18+ atau yang lebih baru.
-- **PostgreSQL**: Server PostgreSQL aktif dan database `data_penjualan_batik_deden` telah dibuat.
+- **Node.js**: Versi 18+ atau lebih baru
+- **PostgreSQL**: Server aktif dan database `data_penjualan_batik_deden` sudah dibuat
 
-### 2. Instalasi Dependensi
-Jalankan perintah berikut di terminal root proyek:
+### 2. Clone & Install Dependensi
 ```bash
+git clone <url-repositori>
+cd backend-batik-deden
 npm install
 ```
 
-### 3. Eksekusi Migrasi Database
-Jalankan migrasi untuk membuat tabel `pesanan` di PostgreSQL:
+### 3. Konfigurasi Variabel Lingkungan
 ```bash
-npm run migrate up
+cp .env.example .env
+# Edit .env sesuai kredensial lokal Anda
 ```
-*Catatan: Untuk membatalkan (rollback) migrasi:*
+
+### 4. Jalankan Migrasi Database
 ```bash
+# Buat tabel pesanan dan users
+npm run migrate up
+
+# Untuk rollback (undo) migrasi terakhir:
 npm run migrate down
 ```
 
-### 4. Menjalankan Server
+### 5. Jalankan Server
 
-- **Mode Pengembangan (Hot Reload dengan Nodemon):**
-  ```bash
-  npm run dev
-  ```
-- **Mode Produksi:**
-  ```bash
-  npm start
-  ```
-Server akan aktif di: `http://localhost:3000`.
+| Mode | Perintah | Keterangan |
+| :--- | :--- | :--- |
+| Development | `npm run dev` | Hot reload dengan Nodemon |
+| Production | `npm start` | Jalankan langsung dengan Node |
+
+Server aktif di: `http://localhost:3000`
 
 ---
 
-## 🔍 Status Pengembangan & Catatan Teknis
+## 🏗️ Alur Data & Arsitektur
 
-Saat ini proyek berada di tahap **fondasi arsitektur dan skema database**. Sebelum menguji server secara menyeluruh, perhatikan catatan teknis berikut:
-
-1. **Perbaikan Sintaks pada `src/db.js`:**
-   Pada draf awal `src/db.js`, terdapat beberapa kesalahan pengetikan (*typo*) yang perlu diselaraskan:
-   - Ganti `const { Pool } = PG;` menjadi `import pg from 'pg'; const { Pool } = pg;` atau langsung `import { Pool } from 'pg';`.
-   - Ganti typo `pool.connent()` menjadi `pool.connect()`.
-   - Ganti typo `err.messasge` menjadi `err.message`.
-   - Tambahkan `export default pool;` agar instance pool dapat digunakan oleh layer model/query.
-
-2. **File Layer yang Masih Kosong (0 Byte):**
-   - `src/router.js`
-   - `src/controller.js`
-   - `src/penyimpanan_data_batik.js`
-
----
-
-## 🎯 Rencana Pengembangan Selanjutnya (Roadmap)
-
-- [ ] **Langkah 1**: Perbaiki modul koneksi database di [src/db.js](src/db.js) dan uji koneksi ke PostgreSQL.
-- [ ] **Langkah 2**: Jalankan `npm run migrate up` untuk membuat tabel `pesanan`.
-- [ ] **Langkah 3**: Buat skema validasi Joi untuk request body pesanan batik (tanggal, motif, jumlah, asal pelanggan).
-- [ ] **Langkah 4**: Tulis query SQL di [src/penyimpanan_data_batik.js](src/penyimpanan_data_batik.js) (`INSERT`, `SELECT`, `UPDATE`, `DELETE`).
-- [ ] **Langkah 5**: Buat handler fungsi di [src/controller.js](src/controller.js).
-- [ ] **Langkah 6**: Sambungkan rute API di [src/router.js](src/router.js) ke [src/server.js](src/server.js) menggunakan prefix rute (misal: `/api/pesanan` atau `/batik`).
+```text
+Client (HTTP / Postman / Browser)
+        │
+        ▼
+  Express Router (/api/v1)
+        │
+        ├─── [Middleware] verifikasiToken  →  Cek JWT (Cookie / Bearer)
+        ├─── [Middleware] validasiLogin    →  Validasi Joi body login
+        ├─── [Middleware] validasiPesanan  →  Validasi Joi body pesanan
+        └─── [Middleware] validasiTipeFile →  Cek ekstensi file unggahan
+        │
+        ▼
+  Controller (authController / pesananController)
+        │
+        ▼
+  Service (authService / pesananService)
+        │   - bcrypt verify password
+        │   - JWT sign / verify
+        │   - Parsing XLSX / CSV
+        │   - Validasi per baris (impor)
+        ▼
+  Data Layer (penyimpanan_data_batik.js)
+        │   - tambahPesanan (INSERT)
+        │   - ubahPesanan (UPDATE)
+        │   - tambahPesananMassal (Bulk INSERT)
+        ▼
+  PostgreSQL (via pg Pool)
+```
