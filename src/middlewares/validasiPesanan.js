@@ -10,7 +10,8 @@ import { skemaPesanan } from '../validator.js';
  * Jika tidak valid, langsung mengembalikan respons 400 dengan daftar kesalahan.
  */
 export const validasiPesanan = (req, res, next) => {
-    const { error, value } = skemaPesanan.validate(req.body, { abortEarly: false });
+    const payload = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+    const { error, value } = skemaPesanan.validate(payload, { abortEarly: false });
 
     if (error) {
         const daftarKesalahan = error.details.map((d) => ({

@@ -3,18 +3,25 @@ import 'dotenv/config';
 
 const { Pool } = pg;
 const pool = new Pool({
-     user: process.env.PGUSER,
-     host: process.env.PGHOST,
-     database: process.env.PGDATABASE,
-     password: process.env.PGPASSWORD,
-     port: process.env.PGPORT,
+    user: process.env.PGUSER,
+    host: process.env.PGHOST,
+    database: process.env.PGDATABASE,
+    password: process.env.PGPASSWORD,
+    port: process.env.PGPORT,
+    max: 10,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 3000,
+    query_timeout: 5000,
 });
 
-pool.connect().then((client) => {
-    console.log(`Database sukses terhubung`);
-    client.release();
-}).catch((err) => {
-    console.error( `Database gagal terhubung:`, err.message); // sudah diperbaiki typo messasge
+pool.on('error', (err) => {
+    console.error('Unexpected PostgreSQL pool error:', err.message);
 });
+
+export const cekKoneksiDatabase = async () => {
+    const client = await pool.connect();
+    client.release();
+    console.log('Database sukses terhubung');
+};
 
 export default pool;

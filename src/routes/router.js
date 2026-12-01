@@ -3,11 +3,13 @@ import multer from 'multer';
 import {
     handleTambahPesanan,
     handleUbahPesanan,
+    handleHapusPesanan,
     handleImporPesanan,
 } from '../controllers/pesananController.js';
 import { handleLogin, handleLogout } from '../controllers/authController.js';
 import { validasiTipeFile } from '../middlewares/validasiTipeFile.js';
 import { validasiPesanan } from '../middlewares/validasiPesanan.js';
+import { validasiId } from '../middlewares/validasiId.js';
 import { validasiLogin } from '../middlewares/validasiLogin.js';
 import { verifikasiToken } from '../middlewares/verifikasiToken.js';
 
@@ -30,7 +32,10 @@ router.post('/auth/logout', handleLogout);
 router.post('/pesanan', verifikasiToken, validasiPesanan, handleTambahPesanan);
 
 // PUT /api/v1/pesanan/:id  → ubah satu pesanan berdasarkan ID
-router.put('/pesanan/:id', verifikasiToken, validasiPesanan, handleUbahPesanan);
+router.put('/pesanan/:id', verifikasiToken, validasiId, validasiPesanan, handleUbahPesanan);
+
+// DELETE /api/v1/pesanan/:id  → hapus satu pesanan berdasarkan ID
+router.delete('/pesanan/:id', verifikasiToken, validasiId, handleHapusPesanan);
 
 // ─── Rute Input Massal ────────────────────────────────────────────────────────
 

@@ -1,7 +1,7 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "",
+  "description": "Dokumentasi resmi untuk proyek backend **Penjualan dan Penyimpanan Data Batik Deden** (Dicoding Backend Project). Proyek ini dibangun menggunakan **Node.js** dengan arsitektur RESTful API berbasis **Express.js** dan terintegrasi dengan database relasional **PostgreSQL**.",
   "main": "server.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
@@ -21,11 +21,20 @@
     "joi": "^18.3.2",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.5.0",
+    "nanoid": "^6.0.2",
     "node-pg-migrate": "^9.0.0",
     "pg": "^8.23.1",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kashizuki/backend-batik-deden.git"
+  },
+  "bugs": {
+    "url": "https://github.com/kashizuki/backend-batik-deden/issues"
+  },
+  "homepage": "https://github.com/kashizuki/backend-batik-deden#readme"
 }

@@ -1,6 +1,7 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import pool from '../config/db.js';
+import { AuthenticationError } from '../exceptions/AuthenticationError.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SERVICE: Autentikasi admin
@@ -28,17 +29,21 @@ export const loginAdmin = async (email, password) => {
         ? await bcrypt.compare(password, user.password_hash)
         : false;
 
-    if (!user || !passwordCocok) {
-        const err = new Error('Email atau password salah.');
-        err.statusCode = 401;
-        throw err;
+    if (!passwordCocok || !user) {
+        throw new AuthenticationError('Email atau password salah.');
     }
 
     // Buat dan tandatangani JWT
+    
+    if (!process.env.JWT_SECRET) {
+        throw new Error('JWT_SECRET belum di-set di .env');
+    }
+    
     const payload = { id: user.id, email: user.email };
     const token = jwt.sign(payload, process.env.JWT_SECRET, {
         expiresIn: process.env.JWT_EXPIRES_IN || '8h',
     });
+
 
     return token;
 };

@@ -10,7 +10,8 @@ import { skemaLogin } from '../validators/authValidator.js';
  * Jika tidak valid, langsung mengembalikan respons 400 dengan daftar kesalahan.
  */
 export const validasiLogin = (req, res, next) => {
-    const { error, value } = skemaLogin.validate(req.body, { abortEarly: false });
+    const payload = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+    const { error, value } = skemaLogin.validate(payload, { abortEarly: false });
 
     if (error) {
         const daftarKesalahan = error.details.map((d) => ({
