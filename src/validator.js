@@ -1,17 +1,38 @@
 import Joi from 'joi';
 
-// Tanggal hari ini (awal hari, tanpa komponen waktu) untuk validasi batas atas
-const hariIni = new Date();
-hariIni.setHours(0, 0, 0, 0);
+const stringTanpaKontrol = Joi.string()
+    .trim()
+    .min(2)
+    .max(100)
+    .pattern(/^[^\u0000-\u001F\u007F]+$/)
+    .messages({
+        'string.base': '{{#label}} harus berupa teks.',
+        'string.empty': '{{#label}} tidak boleh kosong.',
+        'string.min': '{{#label}} minimal harus memiliki {#limit} karakter.',
+        'string.max': '{{#label}} maksimal hanya boleh {#limit} karakter.',
+        'string.pattern.base': '{{#label}} mengandung karakter yang tidak diizinkan.',
+        'any.required': '{{#label}} wajib diisi.',
+    });
 
 export const skemaPesanan = Joi.object({
     tanggal: Joi.string()
         .pattern(/^\d{4}-\d{2}-\d{2}$/, 'format YYYY-MM-DD')
         .custom((value, helpers) => {
-            const tgl = new Date(value);
-            if (isNaN(tgl.getTime())) {
+            const [tahun, bulan, hari] = value.split('-').map(Number);
+            const tgl = new Date(tahun, bulan - 1, hari);
+
+            // Pastikan komponen tanggal tidak meluap (misalnya 2024-02-30 → 2024-03-01)
+            if (
+                isNaN(tgl.getTime()) ||
+                tgl.getFullYear() !== tahun ||
+                tgl.getMonth() !== bulan - 1 ||
+                tgl.getDate() !== hari
+            ) {
                 return helpers.error('tanggal.invalid');
             }
+
+            const hariIni = new Date();
+            hariIni.setHours(0, 0, 0, 0);
             if (tgl > hariIni) {
                 return helpers.error('tanggal.future');
             }
@@ -27,40 +48,20 @@ export const skemaPesanan = Joi.object({
             'any.required': '"tanggal" wajib diisi.',
         }),
 
-    motif: Joi.string()
-        .trim()
-        .min(2)
-        .max(100)
-        .required()
-        .messages({
-            'string.base': '"motif" harus berupa teks.',
-            'string.empty': '"motif" tidak boleh kosong.',
-            'string.min': '"motif" minimal harus memiliki {#limit} karakter.',
-            'string.max': '"motif" maksimal hanya boleh {#limit} karakter.',
-            'any.required': '"motif" wajib diisi.',
-        }),
+    motif: stringTanpaKontrol.required(),
 
     jumlah: Joi.number()
         .integer()
         .min(1)
+        .max(2147483647)
         .required()
         .messages({
             'number.base': '"jumlah" harus berupa angka.',
             'number.integer': '"jumlah" harus berupa angka bulat (tidak boleh desimal).',
             'number.min': '"jumlah" minimal harus bernilai {#limit} (tidak boleh 0 atau minus).',
+            'number.max': '"jumlah" maksimal bernilai {#limit}.',
             'any.required': '"jumlah" wajib diisi.',
         }),
 
-    asal_pelanggan: Joi.string()
-        .trim()
-        .min(2)
-        .max(100)
-        .required()
-        .messages({
-            'string.base': '"asal_pelanggan" harus berupa teks.',
-            'string.empty': '"asal_pelanggan" tidak boleh kosong.',
-            'string.min': '"asal_pelanggan" minimal harus memiliki {#limit} karakter.',
-            'string.max': '"asal_pelanggan" maksimal hanya boleh {#limit} karakter.',
-            'any.required': '"asal_pelanggan" wajib diisi.',
-        }),
+    asal_pelanggan: stringTanpaKontrol.required(),
 });

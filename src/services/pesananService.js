@@ -3,8 +3,11 @@ import { skemaPesanan } from '../validator.js';
 import {
     tambahPesanan,
     ubahPesanan,
+    hapusPesanan,
     tambahPesananMassal,
 } from '../penyimpanan_data_batik.js';
+import { NotFoundError } from '../exceptions/NotFoundError.js';
+import { BadRequestError } from '../exceptions/BadRequestError.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SERVICE: Tambah satu pesanan
@@ -34,8 +37,38 @@ export const perbaruiPesanan = async (id, data) => {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
+// SERVICE: Hapus satu pesanan
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Menghapus satu pesanan berdasarkan ID dari database.
+ * @param {number|string} id - ID pesanan yang akan dihapus.
+ * @returns {Promise<{id: number}>} Objek berisi ID pesanan yang terhapus.
+ * @throws {Error} Dengan statusCode 404 jika pesanan tidak ditemukan.
+ */
+export const hapusPesananById = async (id) => {
+    const barisTerhapus = await hapusPesanan(id);
+
+    if (!barisTerhapus) {
+        throw new NotFoundError('Pesanan tidak ditemukan');
+    }
+
+    return barisTerhapus;
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
 // SERVICE: Parsing Excel/CSV, validasi per baris, & orkestrasi impor massal
 // ─────────────────────────────────────────────────────────────────────────────
+
+const KOLOM_WAJIB = ['tanggal', 'motif', 'jumlah', 'asal_pelanggan'];
+
+const normalisasiHeader = (h) =>
+    String(h).trim().toLowerCase().replace(/\s+/g, '_');
+
+const normalisasiBaris = (baris) =>
+    Object.fromEntries(
+        Object.entries(baris).map(([k, v]) => [normalisasiHeader(k), v])
+    );
 
 /**
  * Membaca buffer file spreadsheet, memvalidasi setiap baris menggunakan skemaPesanan,
@@ -51,9 +84,7 @@ export const imporPesananDariFile = async (fileBuffer) => {
     try {
         workbook = XLSX.read(fileBuffer, { type: 'buffer', cellDates: true });
     } catch {
-        const err = new Error('File tidak dapat dibaca. Pastikan format file benar.');
-        err.statusCode = 400;
-        throw err;
+        throw new BadRequestError('File tidak dapat dibaca. Pastikan format file benar.');
     }
 
     const namaSheet = workbook.SheetNames[0];
@@ -66,24 +97,32 @@ export const imporPesananDariFile = async (fileBuffer) => {
     });
 
     if (semuaBaris.length === 0) {
-        const err = new Error('File tidak memiliki data. Pastikan terdapat setidaknya satu baris data.');
-        err.statusCode = 400;
-        throw err;
+        throw new BadRequestError('File tidak memiliki data. Pastikan terdapat setidaknya satu baris data.');
+    }
+
+    const barisNormal = semuaBaris.map(normalisasiBaris);
+    const headerAda = new Set(barisNormal.flatMap((baris) => Object.keys(baris)));
+    const hilang = KOLOM_WAJIB.filter((k) => !headerAda.has(k));
+
+    if (hilang.length > 0) {
+        throw new BadRequestError(
+            `Kolom wajib tidak ditemukan: ${hilang.join(', ')}. Header yang dibutuhkan: ${KOLOM_WAJIB.join(', ')}.`
+        );
     }
 
     const daftarValid = [];
     const daftarGagal = [];
 
     // Iterasi & pemisahan data: validasi setiap baris
-    for (let i = 0; i < semuaBaris.length; i++) {
-        const baris = semuaBaris[i];
+    for (let i = 0; i < barisNormal.length; i++) {
+        const baris = barisNormal[i];
         const nomorBaris = i + 2; // +2 karena baris 1 = header di Excel
 
         // Petakan nama kolom dari spreadsheet ke skema
         const dataBaris = {
             tanggal: baris['tanggal'] ?? undefined,
             motif: baris['motif'] ?? undefined,
-            jumlah: baris['jumlah'] !== null ? Number(baris['jumlah']) : undefined,
+            jumlah: baris['jumlah'] != null ? Number(baris['jumlah']) : undefined,
             asal_pelanggan: baris['asal_pelanggan'] ?? undefined,
         };
 

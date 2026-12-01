@@ -35,6 +35,22 @@ export const ubahPesanan = async (id, { tanggal, motif, jumlah, asal_pelanggan }
 };
 
 /**
+ * Menghapus satu pesanan berdasarkan ID (DELETE).
+ * @param {number|string} id - ID pesanan yang akan dihapus.
+ * @returns {Promise<{id: number}|null>} ID baris yang terhapus, atau null jika tidak ditemukan.
+ */
+export const hapusPesanan = async (id) => {
+    const query = {
+        text: `DELETE FROM pesanan
+               WHERE id = $1
+               RETURNING id`,
+        values: [id],
+    };
+    const result = await pool.query(query);
+    return result.rows[0] ?? null;
+};
+
+/**
  * Menyimpan banyak pesanan sekaligus ke tabel pesanan (Bulk INSERT).
  * @param {Array<object>} daftarData - Array of { tanggal, motif, jumlah, asal_pelanggan }
  * @returns {Promise<number>} Jumlah baris yang berhasil disimpan.
