@@ -8,17 +8,17 @@ import { AuthenticationError } from '../exceptions/AuthenticationError.js';
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Mencari user berdasarkan email, memverifikasi password, lalu membuat JWT.
- * @param {string} email - Email dari request login.
+ * Mencari user berdasarkan username, memverifikasi password, lalu membuat JWT.
+ * @param {string} username - Username dari request login.
  * @param {string} password - Password plaintext dari request login.
  * @returns {Promise<string>} Token JWT yang sudah ditandatangani.
  * @throws {Error} Dengan statusCode 401 jika kredensial salah, atau 500 jika ada masalah server.
  */
-export const loginAdmin = async (email, password) => {
-    // Cari user di database berdasarkan email
+export const loginAdmin = async (username, password) => {
+    // Cari user di database berdasarkan username
     const result = await pool.query(
-        'SELECT id, email, password_hash FROM users WHERE email = $1',
-        [email]
+        'SELECT id, username, password_hash FROM users WHERE username = $1',
+        [username]
     );
 
     const user = result.rows[0];
@@ -30,7 +30,7 @@ export const loginAdmin = async (email, password) => {
         : false;
 
     if (!passwordCocok || !user) {
-        throw new AuthenticationError('Email atau password salah.');
+        throw new AuthenticationError('Username atau password salah.');
     }
 
     // Buat dan tandatangani JWT
@@ -39,7 +39,7 @@ export const loginAdmin = async (email, password) => {
         throw new Error('JWT_SECRET belum di-set di .env');
     }
     
-    const payload = { id: user.id, email: user.email };
+    const payload = { id: user.id, username: user.username };
     const token = jwt.sign(payload, process.env.JWT_SECRET, {
         expiresIn: process.env.JWT_EXPIRES_IN || '8h',
     });

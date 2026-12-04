@@ -1,6 +1,6 @@
 /**
  * Migrasi: Buat tabel users untuk akun admin.
- * Email digunakan sebagai identitas login (unik, tidak boleh duplikat).
+ * Username digunakan sebagai identitas login (unik, tidak boleh duplikat).
  * Password disimpan dalam bentuk hash (bcrypt), bukan plaintext.
  */
 
@@ -10,7 +10,7 @@ export const up = (pgm) => {
             type: 'serial',
             primaryKey: true,
         },
-        email: {
+        username: {
             type: 'varchar(100)',
             notNull: true,
             unique: true,
