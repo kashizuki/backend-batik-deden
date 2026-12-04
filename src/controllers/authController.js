@@ -10,10 +10,10 @@ import { loginAdmin } from '../services/authService.js';
  * Token dikembalikan sebagai cookie HttpOnly sekaligus di body respons.
  */
 export const handleLogin = async (req, res, next) => {
-    const { email, password } = req.dataLogin;
+    const { username, password } = req.dataLogin;
 
     try {
-        const token = await loginAdmin(email, password);
+        const token = await loginAdmin(username, password);
 
         // Kirim token sebagai cookie HttpOnly agar tidak bisa diakses JS di browser
         res.cookie('token', token, {

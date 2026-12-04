@@ -87,14 +87,14 @@ backend-batik-deden/
 | `src/services/pesananService.js` | ✅ Aktif | Parsing Excel/CSV via `xlsx`, validasi per baris, orkestrasi bulk insert, serta hapus pesanan. |
 | `src/penyimpanan_data_batik.js` | ✅ Aktif | Menyediakan fungsi query SQL: `tambahPesanan`, `ubahPesanan`, `hapusPesanan`, `tambahPesananMassal`. |
 | `src/validator.js` | ✅ Aktif | Skema Joi `skemaPesanan` dengan aturan format tanggal, panjang teks, dan angka positif. |
-| `src/validators/authValidator.js` | ✅ Aktif | Skema Joi `skemaLogin` untuk validasi email dan password. |
+| `src/validators/authValidator.js` | ✅ Aktif | Skema Joi `skemaLogin` untuk validasi username dan password. |
 | `src/middlewares/verifikasiToken.js` | ✅ Aktif | Membaca JWT dari cookie `token` atau header `Authorization: Bearer`. |
 | `src/middlewares/validasiLogin.js` | ✅ Aktif | Memvalidasi body login, menyimpan hasil di `req.dataLogin`. |
 | `src/middlewares/validasiPesanan.js` | ✅ Aktif | Memvalidasi body pesanan, menyimpan hasil di `req.dataPesanan`. |
 | `src/middlewares/validasiId.js` | ✅ Aktif | Memvalidasi parameter `:id` agar berupa bilangan bulat positif, menyimpan di `req.idPesanan`. |
 | `src/middlewares/validasiTipeFile.js` | ✅ Aktif | Memeriksa ekstensi file unggahan; hanya `.xlsx`, `.xls`, `.csv` yang diizinkan. |
 | `src/exceptions/ClientError.js` | ✅ Aktif | Base class error 4xx — semua custom exception extend class ini dan membawa `statusCode`. |
-| `src/exceptions/AuthenticationError.js` | ✅ Aktif | Error HTTP `401`; dilempar saat email/password salah atau token tidak valid. |
+| `src/exceptions/AuthenticationError.js` | ✅ Aktif | Error HTTP `401`; dilempar saat username/password salah atau token tidak valid. |
 | `src/exceptions/BadRequestError.js` | ✅ Aktif | Error HTTP `400`; dilempar saat format file tidak bisa dibaca atau kolom wajib hilang. |
 | `src/exceptions/NotFoundError.js` | ✅ Aktif | Error HTTP `404`; dilempar saat pesanan yang dicari tidak ada di database. |
 | `migrations/` | ✅ Aktif | Berisi 2 migrasi: tabel `pesanan` dan tabel `users`. |
@@ -183,7 +183,7 @@ Struktur tabel dikelola melalui dua berkas migrasi di folder `migrations/`.
 | Nama Kolom | Tipe Data | Keterangan |
 | :--- | :--- | :--- |
 | `id` | `SERIAL` | Primary Key, auto-increment |
-| `email` | `VARCHAR(100)` | Email login admin (NOT NULL, UNIQUE) |
+| `username` | `VARCHAR(100)` | Username login admin (NOT NULL, UNIQUE) |
 | `password_hash` | `VARCHAR(255)` | Hash password bcrypt (NOT NULL) |
 | `created_at` | `TIMESTAMP` | Waktu pembuatan akun (DEFAULT: `CURRENT_TIMESTAMP`) |
 
@@ -207,7 +207,7 @@ Base URL: `http://localhost:3000/api/v1`
 **Request Body:**
 ```json
 {
-  "email": "admin@batikdeden.com",
+  "username": "adminbatik",
   "password": "passwordanda"
 }
 ```
@@ -298,7 +298,7 @@ Menghapus satu pesanan secara permanen (*hard delete*) berdasarkan ID, tanpa req
 | **Lintas Fitur** | Rute tidak dikenal (`GET /api/v1/tidak-ada`) | `404` JSON |
 | **Lintas Fitur** | Database PostgreSQL mati saat `POST /auth/login` | `503` JSON |
 | **Lintas Fitur** | Request `POST`/`PUT` tanpa body dan tanpa `Content-Type` | `400` JSON (`wajib diisi`) |
-| **Login** | Email tanpa `@` (mis. `adminbatik.com`) | `400` JSON |
+| **Login** | Username kurang dari 3 karakter (mis. `"ab"`) | `400` JSON |
 | **Login / Guard** | Token kedaluwarsa vs token salah | `401` JSON (pesan berbeda) |
 | **Tambah (`POST`)** | `jumlah`: `"lima"`, `5.5`, `0`, `-1`, `2147483648` | `400` JSON |
 | **Tambah (`POST`)** | `jumlah`: `"5"` (string numerik) | `201` JSON (`jumlah: 5`) |

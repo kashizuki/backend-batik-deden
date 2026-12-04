@@ -2,7 +2,7 @@ import { ClientError } from './ClientError.js';
 
 /**
  * Dilempar ketika autentikasi gagal (HTTP 401).
- * Contoh: email atau password salah saat login.
+ * Contoh: username atau password salah saat login.
  */
 export class AuthenticationError extends ClientError {
     /**

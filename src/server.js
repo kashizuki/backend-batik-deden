@@ -1,9 +1,10 @@
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import 'dotenv/config';
+import swaggerUi from 'swagger-ui-express';
 import router from './routes/router.js';
 import { cekKoneksiDatabase } from './config/db.js';
-
+import swaggerDocument from './swagger.js';
 const ENV_WAJIB = ['JWT_SECRET', 'PGUSER', 'PGPASSWORD', 'PGHOST', 'PGDATABASE', 'PGPORT'];
 const envKosong = ENV_WAJIB.filter((kunci) => !process.env[kunci] || process.env[kunci].trim() === '');
 if (envKosong.length > 0) {
@@ -17,6 +18,9 @@ const port = process.env.PORT || '3000';
 
 app.use(express.json());
 app.use(cookieParser());
+
+// Dokumentasi interaktif API (Swagger UI) di /api-docs
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 // Pasang semua rute di bawah prefix /api/v1
 app.use('/api/v1', router);

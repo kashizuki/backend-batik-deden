@@ -5,17 +5,17 @@ import Joi from 'joi';
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const skemaLogin = Joi.object({
-    email: Joi.string()
+    username: Joi.string()
         .trim()
-        .email({ tlds: { allow: false } })
+        .min(3)
         .max(100)
         .required()
         .messages({
-            'string.base': '"email" harus berupa teks.',
-            'string.empty': '"email" tidak boleh kosong.',
-            'string.email': '"email" harus menggunakan format yang valid (contoh: nama@domain.com).',
-            'string.max': '"email" maksimal hanya boleh {#limit} karakter.',
-            'any.required': '"email" wajib diisi.',
+            'string.base': '"username" harus berupa teks.',
+            'string.empty': '"username" tidak boleh kosong.',
+            'string.min': '"username" minimal harus memiliki {#limit} karakter.',
+            'string.max': '"username" maksimal hanya boleh {#limit} karakter.',
+            'any.required': '"username" wajib diisi.',
         }),
 
     password: Joi.string()
