@@ -32,9 +32,9 @@ export const up = (pgm) => {
             notNull: true, // sudah diperbaiki typo notnull nya
         },
         created_at: {
-            type: 'TIMESTAMP',
+            type: 'DATE',
             notNull: true,
-            default: pgm.func('CURRENT_TIMESTAMP'),
+            default: pgm.func('CURRENT_DATE'),
         }
     });
 

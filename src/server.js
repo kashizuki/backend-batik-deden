@@ -5,7 +5,21 @@ import swaggerUi from 'swagger-ui-express';
 import router from './routes/router.js';
 import { cekKoneksiDatabase } from './config/db.js';
 import swaggerDocument from './swagger.js';
-const ENV_WAJIB = ['JWT_SECRET', 'PGUSER', 'PGPASSWORD', 'PGHOST', 'PGDATABASE', 'PGPORT'];
+const ENV_WAJIB = [
+    'JWT_SECRET',
+    'PGUSER',
+    'PGPASSWORD',
+    'PGHOST',
+    'PGDATABASE',
+    'PGPORT',
+    'SMTP_HOST',
+    'SMTP_PORT',
+    'SMTP_USER',
+    'SMTP_PASS',
+    'EMAIL_FROM',
+    'FRONTEND_URL',
+    'RESET_TOKEN_EXPIRES_MINUTES',
+];
 const envKosong = ENV_WAJIB.filter((kunci) => !process.env[kunci] || process.env[kunci].trim() === '');
 if (envKosong.length > 0) {
     console.error(`Konfigurasi .env tidak lengkap. Variabel wajib belum diisi: ${envKosong.join(', ')}`);
@@ -13,6 +27,7 @@ if (envKosong.length > 0) {
 }
 
 const app = express();
+app.set('trust proxy', 1);
 const host = process.env.HOST || 'localhost';
 const port = process.env.PORT || '3000';
 
@@ -86,12 +101,30 @@ app.use((err, req, res, next) => {
         });
     }
 
+    if (err.name === 'MulterError') {
+        if (err.code === 'LIMIT_FILE_SIZE') {
+            return res.status(413).json({
+                status: 'gagal',
+                pesan: 'Ukuran file terlalu besar. Maksimal 5 MB.',
+            });
+        }
+        return res.status(400).json({
+            status: 'gagal',
+            pesan: 'File unggahan tidak valid. Pastikan menggunakan field "file".',
+        });
+    }
+
     console.error('Unhandled error:', msg);
     const statusCode = err.statusCode ?? err.status ?? 500;
     const pesan = statusCode >= 500
         ? 'Terjadi kesalahan pada server.'
         : msg;
-    return res.status(statusCode).json({ status: 'gagal', pesan });
+    const respons = { status: 'gagal', pesan };
+    if (statusCode === 429 && err.retryAfter !== undefined) {
+        res.setHeader('Retry-After', String(err.retryAfter));
+        respons.retryAfter = err.retryAfter;
+    }
+    return res.status(statusCode).json(respons);
 });
 
 const mulai = async () => {

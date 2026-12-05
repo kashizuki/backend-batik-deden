@@ -14,20 +14,95 @@ const stringTanpaKontrol = Joi.string()
         'any.required': '{{#label}} wajib diisi.',
     });
 
+/**
+ * Memvalidasi string YYYY-MM-DD sebagai tanggal kalender yang sah.
+ * @param {string} value
+ * @returns {Date|null} Objek Date (pukul 00:00 lokal) jika valid, atau null jika meluap/tidak valid.
+ */
+export const parseTanggalKalender = (value) => {
+    const [tahun, bulan, hari] = value.split('-').map(Number);
+    const tgl = new Date(tahun, bulan - 1, hari);
+    if (
+        isNaN(tgl.getTime()) ||
+        tgl.getFullYear() !== tahun ||
+        tgl.getMonth() !== bulan - 1 ||
+        tgl.getDate() !== hari
+    ) {
+        return null;
+    }
+    return tgl;
+};
+
+const filterTeksOpsional = Joi.string()
+    .trim()
+    .allow('')
+    .max(100)
+    .pattern(/^[^\u0000-\u001F\u007F]*$/)
+    .messages({
+        'string.base': '{{#label}} harus berupa teks.',
+        'string.max': '{{#label}} maksimal hanya boleh {#limit} karakter.',
+        'string.pattern.base': '{{#label}} mengandung karakter yang tidak diizinkan.',
+    });
+
+const tanggalQueryOpsional = Joi.string()
+    .trim()
+    .allow('')
+    .pattern(/^\d{4}-\d{2}-\d{2}$/, 'format YYYY-MM-DD')
+    .custom((value, helpers) => {
+        if (value === '') return value;
+        if (!parseTanggalKalender(value)) {
+            return helpers.error('tanggal.invalid');
+        }
+        return value;
+    })
+    .messages({
+        'string.base': '{{#label}} harus berupa teks.',
+        'string.pattern.name': '{{#label}} harus menggunakan format YYYY-MM-DD (contoh: 2026-12-01).',
+        'tanggal.invalid': '{{#label}} bukan tanggal kalender yang valid.',
+    });
+
+export const skemaQueryPesanan = Joi.object({
+    q: filterTeksOpsional,
+    motif: filterTeksOpsional,
+    asal: filterTeksOpsional,
+    asal_pelanggan: filterTeksOpsional,
+    from: tanggalQueryOpsional,
+    to: tanggalQueryOpsional,
+    page: Joi.number()
+        .integer()
+        .min(1)
+        .max(100000)
+        .messages({
+            'number.base': '"page" harus berupa angka.',
+            'number.integer': '"page" harus berupa bilangan bulat.',
+            'number.min': '"page" minimal bernilai {#limit}.',
+            'number.max': '"page" maksimal bernilai {#limit}.',
+        }),
+    perPage: Joi.number()
+        .integer()
+        .min(1)
+        .max(100)
+        .messages({
+            'number.base': '"perPage" harus berupa angka.',
+            'number.integer': '"perPage" harus berupa bilangan bulat.',
+            'number.min': '"perPage" minimal bernilai {#limit}.',
+            'number.max': '"perPage" maksimal bernilai {#limit}.',
+        }),
+}).custom((value, helpers) => {
+    if (value.from && value.to && value.from > value.to) {
+        return helpers.error('rentang.terbalik');
+    }
+    return value;
+}).messages({
+    'rentang.terbalik': 'Tanggal awal (from) tidak boleh lebih besar dari tanggal akhir (to).',
+});
+
 export const skemaPesanan = Joi.object({
     tanggal: Joi.string()
         .pattern(/^\d{4}-\d{2}-\d{2}$/, 'format YYYY-MM-DD')
         .custom((value, helpers) => {
-            const [tahun, bulan, hari] = value.split('-').map(Number);
-            const tgl = new Date(tahun, bulan - 1, hari);
-
-            // Pastikan komponen tanggal tidak meluap (misalnya 2024-02-30 → 2024-03-01)
-            if (
-                isNaN(tgl.getTime()) ||
-                tgl.getFullYear() !== tahun ||
-                tgl.getMonth() !== bulan - 1 ||
-                tgl.getDate() !== hari
-            ) {
+            const tgl = parseTanggalKalender(value);
+            if (!tgl) {
                 return helpers.error('tanggal.invalid');
             }
 

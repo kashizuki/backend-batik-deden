@@ -1,32 +1,50 @@
 import { Router } from 'express';
 import multer from 'multer';
 import {
+    handleAmbilPesanan,
     handleTambahPesanan,
     handleUbahPesanan,
     handleHapusPesanan,
     handleImporPesanan,
 } from '../controllers/pesananController.js';
-import { handleLogin, handleLogout } from '../controllers/authController.js';
+import { handleLogin, handleLogout, handleLupaSandi, handleAturUlangSandi } from '../controllers/authController.js';
 import { validasiTipeFile } from '../middlewares/validasiTipeFile.js';
 import { validasiPesanan } from '../middlewares/validasiPesanan.js';
+import { validasiQueryPesanan } from '../middlewares/validasiQueryPesanan.js';
 import { validasiId } from '../middlewares/validasiId.js';
 import { validasiLogin } from '../middlewares/validasiLogin.js';
+import { validasiLupaSandi } from '../middlewares/validasiLupaSandi.js';
+import { validasiAturUlangSandi } from '../middlewares/validasiAturUlangSandi.js';
+import { batasLoginGagal } from '../middlewares/batasLoginGagal.js';
+import { batasiPermintaanLupaSandi } from '../middlewares/batasiPermintaanLupaSandi.js';
 import { verifikasiToken } from '../middlewares/verifikasiToken.js';
 
 const router = Router();
 
-// Konfigurasi multer: simpan file di memori (buffer) agar bisa dibaca langsung
-const upload = multer({ storage: multer.memoryStorage() });
+// Konfigurasi multer: simpan file di memori (buffer), batas maksimal 5 MB
+const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024 },
+});
 
 // ─── Rute Autentikasi ─────────────────────────────────────────────────────────
 
 // POST /api/v1/auth/login  → login admin
-router.post('/auth/login', validasiLogin, handleLogin);
+router.post('/auth/login', validasiLogin, batasLoginGagal, handleLogin);
 
 // POST /api/v1/auth/logout  → logout admin
 router.post('/auth/logout', handleLogout);
 
-// ─── Rute Input Tunggal ───────────────────────────────────────────────────────
+// POST /api/v1/auth/lupa-sandi  → minta tautan atur ulang kata sandi via email
+router.post('/auth/lupa-sandi', batasiPermintaanLupaSandi, validasiLupaSandi, handleLupaSandi);
+
+// POST /api/v1/auth/atur-ulang-sandi  → simpan kata sandi baru menggunakan token reset
+router.post('/auth/atur-ulang-sandi', validasiAturUlangSandi, handleAturUlangSandi);
+
+// ─── Rute Input & Daftar Pesanan ──────────────────────────────────────────────
+
+// GET /api/v1/pesanan  → ambil daftar pesanan dengan filter & paginasi opsional
+router.get('/pesanan', verifikasiToken, validasiQueryPesanan, handleAmbilPesanan);
 
 // POST /api/v1/pesanan  → tambah satu pesanan
 router.post('/pesanan', verifikasiToken, validasiPesanan, handleTambahPesanan);

@@ -16,7 +16,7 @@ export const validasiTipeFile = (req, res, next) => {
     const ekstensi = namaFile.substring(namaFile.lastIndexOf('.'));
 
     if (!ekstensiDiizinkan.includes(ekstensi)) {
-        return res.status(400).json({
+        return res.status(415).json({
             status: 'gagal',
             pesan: `Tipe file tidak didukung. Hanya file ${ekstensiDiizinkan.join(', ')} yang diizinkan.`,
         });

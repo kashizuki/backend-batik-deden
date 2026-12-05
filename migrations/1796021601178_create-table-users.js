@@ -20,9 +20,9 @@ export const up = (pgm) => {
             notNull: true,
         },
         created_at: {
-            type: 'timestamp',
+            type: 'date',
             notNull: true,
-            default: pgm.func('CURRENT_TIMESTAMP'),
+            default: pgm.func('CURRENT_DATE'),
         },
     });
 };
