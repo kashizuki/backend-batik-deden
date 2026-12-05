@@ -1,9 +1,27 @@
 import {
+    ambilPesanan,
     simpanPesanan,
     perbaruiPesanan,
     hapusPesananById,
     imporPesananDariFile,
 } from '../services/pesananService.js';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HANDLER: Ambil daftar pesanan (filter & paginasi opsional)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * GET /api/v1/pesanan
+ * Query sudah divalidasi oleh middleware validasiQueryPesanan (req.queryPesanan).
+ */
+export const handleAmbilPesanan = async (req, res, next) => {
+    try {
+        const hasil = await ambilPesanan(req.queryPesanan);
+        return res.status(200).json(hasil);
+    } catch (err) {
+        return next(err);
+    }
+};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HANDLER: Tambah pesanan tunggal
@@ -89,10 +107,11 @@ export const handleHapusPesanan = async (req, res, next) => {
  */
 export const handleImporPesanan = async (req, res, next) => {
     try {
-        const { ringkasan, detail_gagal } = await imporPesananDariFile(req.file.buffer);
+        const { ringkasan, skipped, detail_gagal } = await imporPesananDariFile(req.file.buffer);
         return res.status(207).json({
             status: 'selesai',
             ringkasan,
+            skipped,
             detail_gagal,
         });
     } catch (err) {

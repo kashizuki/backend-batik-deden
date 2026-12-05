@@ -1,7 +1,10 @@
 import pg from 'pg';
 import 'dotenv/config';
 
-const { Pool } = pg;
+const { Pool, types } = pg;
+
+// Pertahankan tipe DATE PostgreSQL (OID 1082) sebagai string YYYY-MM-DD tanpa jam/zona waktu
+types.setTypeParser(1082, (val) => val);
 const pool = new Pool({
     user: process.env.PGUSER,
     host: process.env.PGHOST,
