@@ -5,6 +5,7 @@ import swaggerUi from 'swagger-ui-express';
 import router from './routes/router.js';
 import { cekKoneksiDatabase } from './config/db.js';
 import swaggerDocument from './swagger.js';
+import cors from 'cors';
 const ENV_WAJIB = [
     'JWT_SECRET',
     'PGUSER',
@@ -39,6 +40,15 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 // Pasang semua rute di bawah prefix /api/v1
 app.use('/api/v1', router);
+
+// cors 
+/*
+app.use(cors({
+  origin: process.env.FRONTEND_URL,  // sudah ada di .env
+  credentials: true,                  // wajib karena pakai cookie
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+}));
+*/
 
 // ─── Handler Route Tidak Dikenal (404) ────────────────────────────────────────
 app.use((req, res) => {

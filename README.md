@@ -30,7 +30,9 @@ Fitur utama yang sudah diimplementasikan:
 - ✅ **Impor massal pesanan** dari file Excel (`.xlsx`, `.xls`) atau CSV
 - ✅ **Guard route** berbasis JWT — semua endpoint pesanan terproteksi
 - ✅ **Global error handler** untuk format respons yang konsisten
-- ✅ **Custom exception** (`ClientError`, `BadRequestError`, `AuthenticationError`, `NotFoundError`) berbasis `statusCode` yang diteruskan ke global error handler via `next(err)`
+- ✅ **Custom exception** (`ClientError`, `BadRequestError`, `AuthenticationError`, `NotFoundError`, `ConflictError`, `TooManyRequestsError`) berbasis `statusCode` yang diteruskan ke global error handler via `next(err)`
+- ✅ **Pembatasan percobaan login gagal** — maks 5 kali per 15 menit per IP (`batasLoginGagal`), login sukses tidak dihitung
+- ✅ **CORS** dikonfigurasi via `cors` untuk membatasi origin yang diizinkan mengakses API
 
 ---
 
@@ -69,6 +71,7 @@ backend-batik-deden/
     ├── middlewares/
     │   ├── verifikasiToken.js              # Guard JWT: membaca Cookie / Bearer token
     │   ├── validasiLogin.js                # Validasi Joi untuk body request login
+    │   ├── batasLoginGagal.js              # Rate limit login gagal: maks 5x per 15 menit per IP
     │   ├── validasiLupaSandi.js            # Validasi Joi untuk body request lupa sandi
     │   ├── validasiAturUlangSandi.js       # Validasi Joi untuk body request atur ulang sandi
     │   ├── batasiPermintaanLupaSandi.js    # Rate limit permintaan lupa sandi per email & per IP
@@ -80,6 +83,7 @@ backend-batik-deden/
     │   ├── ClientError.js                  # Base class error 4xx (membawa statusCode)
     │   ├── AuthenticationError.js          # Error 401 (kredensial salah / token invalid)
     │   ├── BadRequestError.js              # Error 400 (request / file tidak valid)
+    │   ├── ConflictError.js                # Error 409 (data bertentangan / sudah ada)
     │   ├── NotFoundError.js                # Error 404 (resource tidak ditemukan)
     │   └── TooManyRequestsError.js         # Error 429 (rate limit terlampaui, membawa retryAfter)
     └── validators/
@@ -105,6 +109,7 @@ backend-batik-deden/
 | `src/validators/authValidator.js` | ✅ Aktif | Skema Joi `skemaLogin`, `skemaLupaSandi`, dan `skemaAturUlangSandi`. |
 | `src/middlewares/verifikasiToken.js` | ✅ Aktif | Membaca JWT dari cookie `token` atau header `Authorization: Bearer`. |
 | `src/middlewares/validasiLogin.js` | ✅ Aktif | Memvalidasi body login, menyimpan hasil di `req.dataLogin`. |
+| `src/middlewares/batasLoginGagal.js` | ✅ Aktif | Membatasi percobaan login gagal maks 5 kali per 15 menit per IP (`skipSuccessfulRequests: true`); mengembalikan `429` beserta `retryAfter` saat limit terlampaui. |
 | `src/middlewares/validasiLupaSandi.js` | ✅ Aktif | Memvalidasi body lupa kata sandi, menyimpan hasil di `req.dataLupaSandi`. |
 | `src/middlewares/validasiAturUlangSandi.js` | ✅ Aktif | Memvalidasi body atur ulang kata sandi, menyimpan hasil di `req.dataAturUlangSandi`. |
 | `src/middlewares/batasiPermintaanLupaSandi.js` | ✅ Aktif | Membatasi permintaan lupa kata sandi per email (maks 3/15 menit) dan per IP (maks 10/15 menit). |
@@ -115,6 +120,7 @@ backend-batik-deden/
 | `src/exceptions/ClientError.js` | ✅ Aktif | Base class error 4xx — semua custom exception extend class ini dan membawa `statusCode`. |
 | `src/exceptions/AuthenticationError.js` | ✅ Aktif | Error HTTP `401`; dilempar saat username/password salah atau token tidak valid. |
 | `src/exceptions/BadRequestError.js` | ✅ Aktif | Error HTTP `400`; dilempar saat format file tidak bisa dibaca, kolom wajib hilang, atau token reset invalid. |
+| `src/exceptions/ConflictError.js` | ✅ Aktif | Error HTTP `409`; dilempar saat data yang akan ditambahkan atau diubah sudah ada / bertentangan di database. |
 | `src/exceptions/NotFoundError.js` | ✅ Aktif | Error HTTP `404`; dilempar saat pesanan yang dicari tidak ada di database. |
 | `src/exceptions/TooManyRequestsError.js` | ✅ Aktif | Error HTTP `429`; dilempar saat batas permintaan terlampaui, membawa `retryAfter`. |
 | `migrations/` | ✅ Aktif | Berisi 4 migrasi: tabel `pesanan`, tabel `users`, kolom `email` di `users`, dan tabel `reset_sandi`. |
@@ -136,7 +142,10 @@ Proyek ini menggunakan standar **ES Module** (`"type": "module"` pada `package.j
 | [bcrypt](https://github.com/kelektiv/node.bcrypt.js) | `^6.0.0` | Hashing & verifikasi password admin |
 | [jsonwebtoken](https://github.com/auth0/node-jsonwebtoken) | `^9.0.3` | Pembuatan & verifikasi JWT |
 | [cookie-parser](https://github.com/expressjs/cookie-parser) | `^1.4.7` | Parsing cookie dari request HTTP |
+| [cors](https://github.com/expressjs/cors) | `^2.8.6` | Mengatur header CORS untuk membatasi origin yang diizinkan mengakses API |
+| [express-rate-limit](https://github.com/express-rate-limit/express-rate-limit) | `^8.7.5` | Pembatasan jumlah request per IP dalam rentang waktu tertentu |
 | [multer](https://github.com/expressjs/multer) | `^2.5.0` | Penanganan unggahan file multipart/form-data |
+| [nodemailer](https://nodemailer.com/) | `^10.6.3` | Pengiriman email via SMTP (tautan atur ulang kata sandi) |
 | [xlsx](https://sheetjs.com/) | `^0.18.5` | Parsing file Excel (.xlsx, .xls) dan CSV |
 | [swagger-ui-express](https://github.com/scottie1984/swagger-ui-express) | `^5.0.1` | Menyajikan dokumentasi interaktif Swagger UI di `/api-docs` |
 
@@ -437,6 +446,7 @@ Menghapus satu pesanan secara permanen (*hard delete*) berdasarkan ID, tanpa req
 | **Lintas Fitur** | Rute tidak dikenal (`GET /api/v1/tidak-ada`) | `404` JSON |
 | **Lintas Fitur** | Database PostgreSQL mati saat `POST /auth/login` | `503` JSON |
 | **Lintas Fitur** | Request `POST`/`PUT` tanpa body dan tanpa `Content-Type` | `400` JSON (`wajib diisi`) |
+| **Login** | 5 percobaan login gagal dari IP yang sama dalam 15 menit | `429` JSON dengan `retryAfter` |
 | **Login** | Username kurang dari 3 karakter (mis. `"ab"`) | `400` JSON |
 | **Login / Guard** | Token kedaluwarsa vs token salah | `401` JSON (pesan berbeda) |
 | **Tambah (`POST`)** | `jumlah`: `"lima"`, `5.5`, `0`, `-1`, `2147483648` | `400` JSON |
@@ -542,7 +552,7 @@ Client (HTTP / Postman / Browser)
         │   - Validasi per baris (impor)
         │   - Melempar custom exception:
         │       NotFoundError (404), BadRequestError (400),
-        │       AuthenticationError (401) → diteruskan via next(err)
+        │       ConflictError (409), AuthenticationError (401) → diteruskan via next(err)
         ▼
   Data Layer (penyimpanan_data_batik.js)
         │   - tambahPesanan (INSERT)
