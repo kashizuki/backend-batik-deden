@@ -18,14 +18,14 @@ export const handleLogin = async (req, res, next) => {
         // Kirim token sebagai cookie HttpOnly agar tidak bisa diakses JS di browser
         res.cookie('token', token, {
             httpOnly: true,
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: 'strict',
+            secure: process.env.NODE_ENV === 'production',//secure: true, <- nanti pakai yang ini 
+            sameSite: 'strict', // <- sameSite: 'none',  nanti pakai yang ini
             maxAge: 8 * 60 * 60 * 1000, // 8 jam dalam milidetik
         });
 
         return res.status(200).json({
             status: 'berhasil',
-            pesan: 'Login berhasil.',
+            pesan: 'Login berhasil.', 
             token, // disertakan juga di body untuk client berbasis API (non-browser)
         });
     } catch (err) {
@@ -44,8 +44,8 @@ export const handleLogin = async (req, res, next) => {
 export const handleLogout = (req, res) => {
     res.clearCookie('token', {
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
+        secure: process.env.NODE_ENV === 'production', //secure: true, <- nanti pakai yang ini
+        sameSite: 'strict', // <- sameSite: 'none',  nanti pakai yang ini
     });
     return res.status(200).json({ status: 'berhasil', pesan: 'Logout berhasil.' });
 };
